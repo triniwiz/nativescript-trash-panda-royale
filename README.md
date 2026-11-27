@@ -44,7 +44,7 @@ The Android emulator reaches `localhost` through `10.0.2.2`, which `src/config.t
 
 ## Status
 
-Runs on the iOS Simulator and on Windows (`@nativescript/windows` 1.0.0-beta.28): loading screen, start screen, joining a room, playing. Not yet run on Linux or Android.
+Runs on the iOS Simulator, the Android emulator, Windows (`@nativescript/windows` 1.0.0-beta.28) and Linux (`@nativescript/linux` 0.1.0-alpha.8): loading screen, start screen, joining a room, playing.
 
 **Input:** keyboard, mouse (hover moves need `@nativescript/canvas` 3.0.15 or later), gamepads through `@nativescript/canvas-gamepad` (`navigator.getGamepads` in `src/platform/env.ts`), and on-screen controls on touch screens (`src/client/TouchControls.ts`).
 
