@@ -1,0 +1,57 @@
+/*
+ * Theme and utilities only: MasonKit's `View.preflight` (src/app.ts) does the
+ * reset natively. Tailwind's CSS preflight must stay out; its
+ * `[hidden] { display: none }` matches every view (core defines `hidden` on
+ * all of them, defaulting to false), which hides the whole Mason tree.
+ */
+@import 'tailwindcss/theme' layer(theme);
+@import 'tailwindcss/utilities' layer(utilities);
+
+/*
+ * NativeScript puts platform, device and appearance classes on the root view
+ * (.ns-ios, .ns-android, .ns-windows, .ns-linux, .ns-phone, .ns-tablet, .ns-dark, ...).
+ * These variants expose them to Tailwind: `dark:bg-slate-900`, `ios:pt-2`, ...
+ *
+ * `@media` based variants (sm:, md:, ...) are not available, so build
+ * responsive layouts from intrinsic sizing instead: flex-wrap + basis-*,
+ * grid-cols-[repeat(auto-fill,minmax(220,1fr))], w-full + max-w-*.
+ */
+@custom-variant dark (.ns-dark &);
+@custom-variant ios (.ns-ios &);
+@custom-variant android (.ns-android &);
+@custom-variant windows (.ns-windows &);
+@custom-variant linux (.ns-linux &);
+@custom-variant phone (.ns-phone &);
+@custom-variant tablet (.ns-tablet &);
+
+/* Upstream's palette and faces (docs/upstream-index.html :root). The families name the
+   face (iOS, Windows, Linux) and the file (Android) so each platform finds it. */
+@theme {
+  --color-ink: #2b2340;
+  --color-pink: #ff5d8f;
+  --color-sun: #ffd23f;
+  --color-sky: #6ec3ff;
+  --color-mist: #cfc6f2;
+  --color-sheet: rgba(26, 20, 48, 0.9);
+}
+
+/* (no weight: Bebas Neue has the one face, and on iOS an explicit regular weight didn't find it) */
+@utility font-display {
+  font-family: 'Bebas Neue', BebasNeue-Regular, sans-serif;
+}
+@utility font-body-medium {
+  font-family: 'Barlow Semi Condensed', BarlowSemiCondensed-Medium, sans-serif;
+  font-weight: 500;
+}
+@utility font-body-semibold {
+  font-family: 'Barlow Semi Condensed', BarlowSemiCondensed-SemiBold, sans-serif;
+  font-weight: 600;
+}
+@utility font-body-bold {
+  font-family: 'Barlow Semi Condensed', BarlowSemiCondensed-Bold, sans-serif;
+  font-weight: 700;
+}
+
+Page {
+  background-color: #9ad7ff;
+}
