@@ -1,5 +1,7 @@
 # Trash Panda Royale for NativeScript
 
+![Raccoons steal an ice-cream van and a pest-control car in front of a PixiJS + Colyseus billboard](docs/screenshot.webp)
+
 [Trash Panda Royale](https://github.com/pixijs/open-games/tree/main/trash-panda-royale), the PixiJS 3D + Colyseus battle royale, as a native app for Windows, Linux, iOS and Android. It draws with [`@nativescript/canvas`](https://github.com/NativeScript/canvas) (WebGL 2), and the start screen is React with [MasonKit](https://github.com/triniwiz/nativescript-mason). There's no browser and no WebView.
 
 > Work in progress. See [Status](#status).
