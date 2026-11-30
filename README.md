@@ -52,11 +52,7 @@ Runs on the iOS Simulator, the Android emulator, Windows (`@nativescript/windows
 
 Known gaps:
 
-- **Waiting on MasonKit fixes** newer than 1.0.0-beta.134:
-  - the logo (`<img src="~/...">`) on Windows ([nativescript-mason#195](https://github.com/triniwiz/nativescript-mason/pull/195)) and iOS ([#196](https://github.com/triniwiz/nativescript-mason/pull/196));
-  - `backdrop-filter` hiding the element's own background on iOS, so the sheet and the demo tab don't blur what's behind them yet;
-  - `text-shadow` on the name field.
-- **iOS display font:** text set in Bebas Neue gets iOS's own hidden Bebas Neue face, not the bundled one (`@nativescript/font-manager` resolves the family to the system face).
+- **Linux text outlines:** MasonKit paints `text-shadow` in the text's own colour on Linux, so the name field's outline is invisible and DRESS ME UP! is a yellow smear.
 - **Look:** no hover brightening or sheen on PLAY!, and the sheet appears without upstream's slide.
 
 ## Credits

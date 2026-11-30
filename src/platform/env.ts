@@ -19,7 +19,6 @@ import { FontFace, FontFaceSet } from '@nativescript/font-manager';
 import { Helpers } from '@nativescript/canvas/helpers';
 import { knownFolders } from '@nativescript/core';
 // (a namespace import: only the iOS build of this module has `ios`)
-import * as coreFont from '@nativescript/core/ui/styling/font';
 
 const g = globalThis as any;
 const win = g.window ?? g;
@@ -145,23 +144,6 @@ const FACES: [family: string, file: string, weight: `${number}`][] = [
   ['Barlow Semi Condensed', 'BarlowSemiCondensed-SemiBold.ttf', '600'],
   ['Barlow Semi Condensed', 'BarlowSemiCondensed-Bold.ttf', '700'],
 ];
-
-declare const __APPLE__: boolean;
-
-/**
- * iOS: CoreText has to know the files before UIKit (MasonKit's text) can find their families.
- * Core registers app/fonts at startup, but Bebas Neue wasn't among UIFont's families, so each
- * face is registered here too (a second registration of the same face is a harmless error).
- */
-if (typeof __APPLE__ !== 'undefined' && __APPLE__) {
-  for (const [, file] of FACES) {
-    try {
-      (coreFont as any).ios?.registerFont(file);
-    } catch (e) {
-      console.warn(`[fonts] ${file}`, e);
-    }
-  }
-}
 
 /** Resolves once every face is registered (or failed: the text falls back to a system face). */
 export const fontsReady: Promise<void> = Promise.all(

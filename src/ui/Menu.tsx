@@ -94,7 +94,7 @@ function Sheet({ u, portrait, sheet, band, width, height }: { u: number; portrai
     const box = { position: 'absolute', left: 0, top, width, height: H };
     return (
       <>
-        <div style={{ ...box, backgroundColor: SHEET, clipPath: `polygon(0px ${CUT + BAND}px, ${width}px ${BAND}px, ${width}px ${H}px, 0px ${H}px)` } as any} />
+        <div style={{ ...box, backgroundColor: SHEET, backdropFilter: 'blur(8px)', clipPath: `polygon(0px ${CUT + BAND}px, ${width}px ${BAND}px, ${width}px ${H}px, 0px ${H}px)` } as any} />
         <div style={{ ...box, backgroundColor: SUN, clipPath: `polygon(0px ${CUT}px, ${width}px 0px, ${width}px ${BAND}px, 0px ${CUT + BAND}px)` } as any} />
       </>
     );
@@ -105,7 +105,7 @@ function Sheet({ u, portrait, sheet, band, width, height }: { u: number; portrai
   const box = { position: 'absolute', left: 0, top: 0, width: W, height };
   return (
     <>
-      <div style={{ ...box, backgroundColor: SHEET, clipPath: `polygon(0px 0px, ${W - BAND}px 0px, ${W - BAND - CUT}px ${height}px, 0px ${height}px)` } as any} />
+      <div style={{ ...box, backgroundColor: SHEET, backdropFilter: 'blur(8px)', clipPath: `polygon(0px 0px, ${W - BAND}px 0px, ${W - BAND - CUT}px ${height}px, 0px ${height}px)` } as any} />
       <div style={{ ...box, backgroundColor: SUN, clipPath: `polygon(${W - BAND}px 0px, ${W}px 0px, ${W - CUT}px ${height}px, ${W - CUT - BAND}px ${height}px)` } as any} />
     </>
   );
@@ -399,7 +399,7 @@ function DemoTab({ u, top, right, centerIn }: { u: number; top: number; right: n
       onClick={() => Utils.openUrl(SOURCE_URL)}
     >
       <div style={{ ...layer, zIndex: -1, backgroundColor: SUN, clipPath: `polygon(${S}px 0px, ${W}px 0px, ${W}px ${H - T}px, 0px ${H}px)` } as any} />
-      <div style={{ ...layer, zIndex: -1, backgroundColor: SHEET, clipPath: `polygon(${S + B}px 0px, ${W}px 0px, ${W}px ${H - T}px, ${B}px ${H}px)` } as any} />
+      <div style={{ ...layer, zIndex: -1, backgroundColor: SHEET, backdropFilter: 'blur(8px)', clipPath: `polygon(${S + B}px 0px, ${W}px 0px, ${W}px ${H - T}px, ${B}px ${H}px)` } as any} />
       <div className="flex flex-col" style={{ gap: 2 * u, rotate: -3 } as any}>
         <span className="font-body-bold" style={{ fontSize: small, lineHeight: '1.2', letterSpacing: 0.04, color: MIST, textShadow: softShadow(u) } as any}>
           Demo: Colyseus + PixiJS
