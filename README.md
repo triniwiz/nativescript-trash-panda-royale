@@ -52,7 +52,6 @@ Runs on the iOS Simulator, the Android emulator, Windows (`@nativescript/windows
 
 Known gaps:
 
-- **Linux text outlines:** MasonKit paints `text-shadow` in the text's own colour on Linux, so the name field's outline is invisible and DRESS ME UP! is a yellow smear.
 - **Look:** no hover brightening or sheen on PLAY!, and the sheet appears without upstream's slide.
 
 ## Credits
