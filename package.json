@@ -41,7 +41,8 @@
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^6.0.3",
-    "uwebsockets-express": "^2.0.4"
+    "uwebsockets-express": "^2.0.4",
+    "@nativescript/xbox": "0.1.0-alpha.1"
   },
   "overrides": {
     "@nativescript/core": "https://pkg.pr.new/@nativescript/core@dfe46c2",
@@ -57,6 +58,7 @@
     "linux": "ns run linux --no-hmr",
     "ios": "ns run ios --no-hmr",
     "android": "ns run android --no-hmr",
+    "xbox": "ns run xbox --no-hmr",
     "server": "tsx --tsconfig server/tsconfig.json server/index.ts",
     "assets": "node scripts/sync-assets.mjs",
     "clean": "ns clean",

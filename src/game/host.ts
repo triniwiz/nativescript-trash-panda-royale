@@ -15,7 +15,7 @@ import { checkFullscreen, installFullscreen, isFullscreen, setFullscreen } from 
 import { loadGroundTextures, loadModels } from '../client/assets.js';
 import { loadDecalAtlas } from '../client/gfx/Decals.js';
 import { loadBillboardArt } from '../client/gfx/Billboard.js';
-import { BTN, VirtualPad, type Device, type PadStyle } from '../client/Controls.js';
+import { BTN, ON_XBOX, VirtualPad, type Device, type PadStyle } from '../client/Controls.js';
 import { TouchControls } from '../client/TouchControls.js';
 import { Game } from '../client/Game.js';
 import { loadIcons } from '../client/icons.js';
@@ -91,7 +91,7 @@ export const menu = createStore<MenuState>({
   look: sanitizeOutfit(Number(load('ttm:look') ?? NaN), Math.random),
   name: load('ttm:name') ?? '',
   placeholder: randomName(Math.random),
-  device: 'keys',
+  device: ON_XBOX ? 'pad' : 'keys',
   padStyle: 'xbox',
   width: 0,
   height: 0,
@@ -229,8 +229,24 @@ export async function boot(canvas: Canvas) {
   }
 }
 
+/**
+ * Xbox: how much memory the console lets this app use. A UWP "App" gets about 1 GB, a "Game"
+ * (Dev Home: the app's View details, type) several; at 2x the game needs more than the first.
+ */
+function xboxMemoryLimitMB(): number {
+  if (!ON_XBOX) return Infinity;
+  try {
+    return Number((globalThis as any).Windows.System.MemoryManager.AppMemoryUsageLimit) / (1024 * 1024);
+  } catch {
+    return Infinity;
+  }
+}
+
 async function start(canvas: Canvas) {
-  const scale = Screen.mainScreen.scale;
+  const limitMB = xboxMemoryLimitMB();
+  // under the App limit, 1080p (2x) runs out of memory: draw at 1x and let the console scale it
+  const scale = limitMB < 2048 ? 1 : Screen.mainScreen.scale;
+  if (ON_XBOX) console.info(`[boot] memory limit ${Math.round(limitMB)} MB${limitMB < 2048 ? ' (App type: rendering at 1x; set the type to Game for 2x)' : ''}`);
   const width = canvas.clientWidth || Screen.mainScreen.widthDIPs;
   const height = canvas.clientHeight || Screen.mainScreen.heightDIPs;
   setWindowSize(width, height);
@@ -256,7 +272,7 @@ async function start(canvas: Canvas) {
   // nothing is drawn while the (opaque) loading screen covers the canvas
   app.stop();
   app.ticker.add(syncSize);
-  console.info(`[boot] renderer: ${app.renderer.name}`);
+  console.info(`[boot] renderer: ${app.renderer.name} resolution=${app.renderer.resolution} size=${width}x${height}`);
 
   loadingAt(0.06, 'loading cute things…');
   let models = 0;

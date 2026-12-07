@@ -514,6 +514,8 @@ export class Game {
       setPadGlyphStyle(this.controls.padStyle);
       this.hud.setDevice(this.controls.device === "pad");
     });
+    setPadGlyphStyle(this.controls.padStyle);
+    this.hud.setDevice(this.controls.device === "pad");
     this.hud.layout(app.screen.width, app.screen.height, app.renderer.resolution);
     app.renderer.on("resize", (w: number, h: number) => this.hud.layout(w, h, app.renderer.resolution));
   }
@@ -1756,7 +1758,7 @@ export class Game {
       sfx.honk();
     }
     // T: taunt (a butt-wiggle and a chitter; the server tells whoever is near)
-    if ((code === "KeyT" || code === "PadB" || code === "PadL3") && !this.spectating && this.me) {
+    if ((code === "KeyT" || code === "PadB") && !this.spectating && this.me) {
       const mode = this.me.state.mode;
       const now = performance.now();
       if (mode !== Mode.Dead && mode !== Mode.Knocked && mode !== Mode.Driving && now > this.tauntAt) {
@@ -2531,7 +2533,7 @@ export class Game {
     // G (or LT): winding up a stink bomb, held; let go, the step throws it
     d.nade = c.nade(now, st.charge > 0, driving);
     d.jump = driving ? c.handbrakeHeld() : st.mode === Mode.Gull ? c.jumpHeld() : now < this.jumpUntil;
-    d.sprint = c.sprint();
+    d.sprint = st.mode === Mode.Gull ? c.gullDive() : c.sprint();
     d.use = taps.use;
     d.weapon = this.desiredWeapon;
     this.input.send();
@@ -3266,18 +3268,18 @@ export class Game {
         : [{ icon: "gull" }, M("rt"), "poop", K("E", "y"), "snatch loot", K("Space", "x"), K("Shift", "a"), "up · down", K("T", "b"), "MINE!", fly, "watch"];
     } else if (st.mode === Mode.Sewer) {
       hint = st.vx === 0
-        ? [{ icon: "manhole" }, "in the sewer", ...(pad ? [{ pad: "ls" } as Part] : [{ key: "W" }, { key: "A" }, { key: "S" }, { key: "D" }] as Part[]), "scurry along a pipe", K("Space", "x"), "climb out here"]
+        ? [{ icon: "manhole" }, "in the sewer", ...(pad ? [{ pad: "ls" } as Part] : [{ key: "W" }, { key: "A" }, { key: "S" }, { key: "D" }] as Part[]), "scurry along a pipe", K("Space", "a"), "climb out here"]
         : st.ly === 1 ? [{ icon: "manhole" }, "climbing out at the next manhole…"]
-        : [{ icon: "manhole" }, "scurrying · steer at junctions · let go: stop at the next manhole", K("Space", "x"), "out there"];
+        : [{ icon: "manhole" }, "scurrying · steer at junctions · let go: stop at the next manhole", K("Space", "a"), "out there"];
     } else if (st.mode === Mode.Driving) {
       const police = this.cars.get(st.veh)?.car.kind === 2;
       hint = pad
         ? [{ pad: "rt" }, "gas", { pad: "lt" }, "brake", { pad: "rb" }, "drift", { pad: "y" }, "exit", { pad: "l3" }, police ? "siren" : "honk", { pad: "lb" }, "drive-by"]
         : [{ key: "E" }, "exit", { key: "S" }, "brake", { key: "Space" }, "handbrake · drift", { key: "H" }, police ? "siren" : "honk", { icon: "mouse" }, "drive-by"];
     } else if (st.mode === Mode.Roof || st.mode === Mode.Train) {
-      hint = [{ icon: "ride" }, "riding the roof!", K("Space", "x"), "jump", K("E", "y"), "hop off"];
+      hint = [{ icon: "ride" }, "riding the roof!", K("Space", "a"), "jump", K("E", "y"), "hop off"];
     } else if (st.mode === Mode.Wall) {
-      hint = [{ icon: "coffee" }, "on the wall!", ...(pad ? [{ pad: "ls" } as Part] : [{ key: "W" }, { key: "A" }, { key: "S" }, { key: "D" }] as Part[]), "crawl", K("Space", "x"), "kick off"];
+      hint = [{ icon: "coffee" }, "on the wall!", ...(pad ? [{ pad: "ls" } as Part] : [{ key: "W" }, { key: "A" }, { key: "S" }, { key: "D" }] as Part[]), "crawl", K("Space", "a"), "kick off"];
     } else if (st.mode === Mode.Hidden) {
       hint = [{ icon: "bin" }, "hiding in a trash can", K("E", "y"), "hop out", M("rt"), "ambush!", K("T", "b"), "rattle"];
     } else if (st.mode === Mode.Foot) {
@@ -3305,14 +3307,14 @@ export class Game {
       } else if (nearCar) {
         const car = { icon: CAR_ICONS[nearCar.car.kind] ?? "car_hatch" };
         const d = nearCar.car.driver;
-        hint = [K("E", "y"), d && d !== "npc" ? "carjack!" : d === "npc" ? "steal this" : "get in", car, K("Space", "x"), "jump onto the roof"];
+        hint = [K("E", "y"), d && d !== "npc" ? "carjack!" : d === "npc" ? "steal this" : "get in", car, K("Space", "a"), "jump onto the roof"];
       } else if (bin && lidOff) {
         hint = [{ icon: "bin" }, "its lid got knocked off: no hiding in there for now"];
       } else {
         for (let slot = 0; slot < TRAIN_SLOTS; slot++) {
           const tp = trainCarPose(slot, this.renderNow, this.trainPose);
           if (circleObb(meX, meZ, PLAYER_RADIUS + 1.6, tp.x, tp.z, tp.yaw, tp.halfW, tp.halfL)) {
-            hint = [K("Space", "x"), "jump onto the train!", { icon: "train_loco" }];
+            hint = [K("Space", "a"), "jump onto the train!", { icon: "train_loco" }];
             break;
           }
         }

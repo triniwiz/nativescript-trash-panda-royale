@@ -5,6 +5,8 @@ import { MANHOLES, SEWER } from "../shared/sewer.js";
 import { LOOKS } from "../shared/districts.js";
 import { DISTRICTS } from "../shared/layout.js";
 import { TRACK_LENGTH, trackPoint } from "../shared/train.js";
+import { padGlyphStyle } from "./padGlyphs.js";
+import { ON_XBOX } from "./Controls.js";
 import { FREE, WEAPON_ICONS, bitmapFont, iconSprite, setIconSize, iconTexture, RichLine, type IconName, type Part } from "./icons.js";
 
 /** The HUD's text face, and the display face of its big words (the same pair as the start screen). */
@@ -184,7 +186,8 @@ export class Hud {
   /** On a pad, LB / RB beside the rack (the number keys under the slots then hide). */
   private rackPad = new RichLine(style(14), 22, 2);
   /** The help and the rack show the pad's buttons. */
-  private pad = false;
+  // (Xbox starts on the pad: its help is built once, in buttons)
+  private pad = ON_XBOX;
 
   // top right: score and connection
   private scoreLine = new RichLine(style(22, 0xffe066), 30, 6);
@@ -250,6 +253,8 @@ export class Hud {
   /** Its numbers change nearly every frame: a BitmapText. */
   private netPanel = new BitmapText({ text: "", style: { fontFamily: netFont(1), fontSize: 12, lineHeight: 15 } });
   private help = new Container();
+  /** The pad style the help was last built in. */
+  private helpStyle = "";
   private board = new Container();
   private boardKey = "";
   /** The scoreboard's shade, about 0.8 opaque in the middle (a gradient draws into a texture of its own: freed with the HUD). */
@@ -318,22 +323,23 @@ export class Hud {
 
   /** Every key, or on a pad every button. */
   private buildHelp() {
+    const t0 = performance.now();
     this.help.removeChildren().forEach((c) => c.destroy(FREE));
     // (the pad is laid out like GTA V)
     const rows: Part[][] = this.pad ? [
-      [{ pad: "ls" }, "move · steer", { pad: "a" }, "hold: run"],
+      [{ pad: "ls" }, "move · steer", { pad: "l3" }, "run"],
       [{ pad: "rs" }, "look around and aim (it helps a little)", { pad: "rt" }, "shoot or slap"],
       [{ pad: "r3" }, "camera: behind your raccoon, or overhead"],
       [{ pad: "lt" }, "hold: wind up a stink bomb · let go: throw", { icon: "wpn_grenade" }],
       [{ pad: "lb" }, { pad: "rb" }, "switch weapons", { pad: "dud" }, "too"],
       [{ pad: "y" }, "steal / enter / exit a car"],
-      [{ pad: "x" }, "jump · into a car, a train or a ledge: climb up", { icon: "ride" }],
-      [{ icon: "coffee" }, "the zoomies: run into a wall to crawl up it,", { pad: "x" }, "to kick off"],
+      [{ pad: "a" }, "jump · into a car, a train or a ledge: climb up", { icon: "ride" }],
+      [{ icon: "coffee" }, "the zoomies: run into a wall to crawl up it,", { pad: "a" }, "to kick off"],
       [{ pad: "y" }, "by a trash can: hide in it", { icon: "bin" }, "· a hit on it pops you out"],
-      [{ pad: "b" }, "taunt (or", { pad: "l3" }, ")"],
+      [{ pad: "b" }, "taunt"],
       [{ pad: "rt" }, "gas", { pad: "lt" }, "brake, then back up", { pad: "rb" }, "handbrake: drift!"],
       [{ pad: "lb" }, "drive-by", { pad: "l3" }, "honk / siren"],
-      [{ pad: "y" }, "by a manhole: down the sewer", { icon: "manhole" }, { pad: "ls" }, "scurry", { pad: "x" }, "climb out"],
+      [{ pad: "y" }, "by a manhole: down the sewer", { icon: "manhole" }, { pad: "ls" }, "scurry", { pad: "a" }, "climb out"],
       [{ icon: "gull" }, "out? a seagull:", { pad: "rt" }, "poop", { pad: "y" }, "snatch", { pad: "x" }, { pad: "a" }, "up · down", { pad: "dup" }, "watch instead"],
       [{ pad: "view" }, "hold: scores", { pad: "menu" }, "help"],
     ] : [
@@ -361,11 +367,15 @@ export class Hud {
       this.help.addChild(line);
       y += 31;
     }
+    console.log(`[hud] help built (${this.pad ? "pad" : "keys"}) in ${Math.round(performance.now() - t0)} ms`);
   }
 
   /** Keys or pad buttons, in the help and beside the rack (the hints follow on their own). */
   setDevice(pad: boolean) {
+    const style = padGlyphStyle();
+    if (pad === this.pad && style === this.helpStyle) return;
     this.pad = pad;
+    this.helpStyle = style;
     this.buildHelp();
     this.rackPad.set([{ pad: "lb" }, { pad: "rb" }]);
     this.rackPad.visible = pad;
@@ -623,25 +633,19 @@ export class Hud {
     this.roundLine.position.set(w / 2, 30);
     this.roundLine.x = (w - this.roundLine.lineWidth) / 2;
     this.fog.clear();
-    // a purple frame that thickens toward the edges (three soft bands)
-    for (const [inset, a] of [[0, 0.5], [28, 0.25], [64, 0.1]] as const) {
-      this.fog.rect(0, 0, w, h).fill({ color: 0x7a4cff, alpha: a }).rect(inset + 30, inset + 30, w - 2 * (inset + 30), h - 2 * (inset + 30)).cut();
-    }
+    // a purple frame that thickens toward the edges
+    softFrame(this.fog, w, h, 0x7a4cff, 0.66, 110);
     this.fog.alpha = this.fogK;
     // the lid above, the rim below, soft at the edges: peeking out of a can
     this.binEdge.clear();
     for (const [k, a] of [[0.2, 0.75], [0.13, 0.35], [0.07, 0.25]] as const) {
       this.binEdge.rect(0, 0, w, h * k).fill({ color: 0x14101f, alpha: a }).rect(0, h * (1 - k * 0.8), w, h * k * 0.8).fill({ color: 0x14101f, alpha: a });
     }
-    for (const [inset, a] of [[0, 0.35], [40, 0.15]] as const) {
-      this.binEdge.rect(0, 0, w, h).fill({ color: 0x14101f, alpha: a }).rect(inset + 40, inset + 40, w - 2 * (inset + 40), h - 2 * (inset + 40)).cut();
-    }
+    softFrame(this.binEdge, w, h, 0x14101f, 0.45, 100);
     this.binEdge.alpha = this.binK;
     // the sewer: a damp green-black frame, heaviest at the bottom (water), drips along the top
     this.sewerEdge.clear();
-    for (const [inset, a] of [[0, 0.55], [30, 0.3], [70, 0.15], [120, 0.08]] as const) {
-      this.sewerEdge.rect(0, 0, w, h).fill({ color: 0x0c1a12, alpha: a }).rect(inset + 30, inset + 30, w - 2 * (inset + 30), h - 2 * (inset + 50)).cut();
-    }
+    softFrame(this.sewerEdge, w, h, 0x0c1a12, 0.75, 170, 230);
     for (let i = 0; i < 18; i++) {
       const x = ((i * 0.618) % 1) * w, l = 18 + ((i * 37) % 50);
       this.sewerEdge.roundRect(x, 0, 6 + (i % 3) * 2, l, 3).fill({ color: 0x0c1a12, alpha: 0.6 });
@@ -1190,5 +1194,21 @@ export class Hud {
       return;
     }
     for (const c of node.children) this.sharpen(c);
+  }
+}
+
+/**
+ * A frame that fades from `edge` alpha at the screen's border to clear `depth` px in (`bottom` px
+ * at the bottom). Many thin nested bands, each with the same small alpha, stack into a smooth
+ * ramp; a few wide bands show as hard steps.
+ */
+function softFrame(g: Graphics, w: number, h: number, color: number, edge: number, depth: number, bottom = depth) {
+  const bands = 24;
+  const alpha = 1 - Math.pow(1 - edge, 1 / bands);
+  for (let i = 1; i <= bands; i++) {
+    const t = i / bands;
+    const d = depth * t;
+    const b = bottom * t;
+    g.rect(0, 0, w, h).fill({ color, alpha }).rect(d, d, w - 2 * d, h - d - b).cut();
   }
 }

@@ -30,6 +30,10 @@ const SHOULDERS: Record<PadStyle, Record<"lb" | "rb" | "lt" | "rt", string>> = {
   nintendo: { lb: "L", rb: "R", lt: "ZL", rt: "ZR" },
 };
 
+/** A stick's dish (diameter) and label size, × the glyph size: shared by the HUD and menu. */
+const STICK_DISH = 0.74;
+const STICK_TEXT = 0.36;
+
 let style: PadStyle = "xbox";
 /** The style glyphs are drawn in from now on (lines already drawn keep theirs until rebuilt). */
 export function setPadGlyphStyle(s: PadStyle) { style = s; }
@@ -39,9 +43,9 @@ export function padGlyphStyle(): PadStyle { return style; }
 export function padLabel(b: PadButton, s: PadStyle = style): string {
   if (b === "a" || b === "b" || b === "x" || b === "y") return FACES[s][b].label;
   if (b === "lb" || b === "rb" || b === "lt" || b === "rt") return SHOULDERS[s][b];
-  if (b === "view") return s === "nintendo" ? "−" : s === "ps" ? "SHARE" : "VIEW";
-  if (b === "menu") return s === "nintendo" ? "+" : s === "ps" ? "OPTIONS" : "MENU";
-  return { ls: "L", rs: "R", l3: "L3", r3: "R3", dpad: "✚", dlr: "◀▶", dud: "▲▼", dup: "▲" }[b];
+  if (b === "view") return s === "nintendo" ? "−" : s === "ps" ? "SHARE" : "⧉";
+  if (b === "menu") return s === "nintendo" ? "+" : s === "ps" ? "OPTIONS" : "☰";
+  return { ls: "LS", rs: "RS", l3: "L3", r3: "R3", dpad: "✚", dlr: "◀▶", dud: "▲▼", dup: "▲" }[b];
 }
 
 /** A face button's colour (the menu's HTML hints). */
@@ -123,9 +127,9 @@ export function padGlyph(b: PadButton, size: number): Container {
   if (b === "ls" || b === "rs" || b === "l3" || b === "r3") {
     const r = size * 0.48;
     cap(g, (g, dy) => g.circle(0, dy, r), CREAM, LIP, line);
-    // the stick's dished top
-    g.circle(0, -lift, r * 0.62).fill(0xe6ddf2).stroke({ width: line * 0.45, color: INK, alpha: 0.5 });
-    const t = label(padLabel(b), size * (b.length > 2 || b.endsWith("3") ? 0.4 : 0.5), INK);
+    // the stick's dished top, wide enough for its two letters (LS, R3)
+    g.circle(0, -lift, r * STICK_DISH / 0.96).fill(0xe6ddf2).stroke({ width: line * 0.45, color: INK, alpha: 0.5 });
+    const t = label(padLabel(b), size * STICK_TEXT, INK);
     t.y = -lift;
     c.addChild(t);
     return c;
@@ -180,4 +184,48 @@ export function padGlyph(b: PadButton, size: number): Container {
 /** A darker shade of a colour (a face button's lip). */
 function shade(c: number) {
   return (Math.round(((c >> 16) & 255) * 0.62) << 16) | (Math.round(((c >> 8) & 255) * 0.62) << 8) | Math.round((c & 255) * 0.62);
+}
+
+/**
+ * The same glyphs as boxes, for the menu's HTML hints (MasonKit lays a box out inline in text):
+ * its shape in units of the glyph's height, the cap and lip colours, and the label's colour.
+ */
+export type PadChip = {
+  label: string;
+  /** Width and height (× the glyph size), and corner radii [top, bottom] (× the glyph size). */
+  w: number;
+  h: number;
+  radius: [number, number];
+  top: string;
+  lip: string;
+  ink: string;
+  /** Label size (× the glyph size), and whether it's white with an ink outline. */
+  text: number;
+  outlined: boolean;
+  /** A stick's dished top (diameter × the glyph size). */
+  dish?: number;
+};
+
+const hex = (c: number) => `#${c.toString(16).padStart(6, "0")}`;
+
+export function padChip(b: PadButton, s: PadStyle = style): PadChip {
+  const ink = hex(INK), cream = hex(CREAM), lip = hex(LIP);
+  const base = { ink, top: cream, lip, outlined: false };
+  if (b === "a" || b === "b" || b === "x" || b === "y") {
+    const f = FACES[s][b];
+    const filled = s === "xbox";
+    return { ...base, label: f.label, w: 0.92, h: 0.92, radius: [0.46, 0.46], top: hex(filled ? f.color : DARK), lip: hex(filled ? shade(f.color) : DARK_LIP), text: 0.62, outlined: true };
+  }
+  if (b === "lb" || b === "rb") {
+    const label = SHOULDERS[s][b];
+    return { ...base, label, w: label.length > 1 ? 1.45 : 1.05, h: 0.66, radius: [0.3, 0.3], text: 0.44 };
+  }
+  if (b === "lt" || b === "rt") return { ...base, label: SHOULDERS[s][b], w: 1.08, h: 0.92, radius: [0.45, 0.12], text: 0.44 };
+  if (b === "ls" || b === "rs" || b === "l3" || b === "r3") {
+    return { ...base, label: padLabel(b, s), w: 0.96, h: 0.96, radius: [0.48, 0.48], text: STICK_TEXT, dish: STICK_DISH };
+  }
+  if (b === "dpad" || b === "dlr" || b === "dud" || b === "dup") return { ...base, label: padLabel(b, s), w: 1, h: 1, radius: [0.2, 0.2], text: 0.5 };
+  if (s === "nintendo") return { ...base, label: padLabel(b, s), w: 0.72, h: 0.72, radius: [0.36, 0.36], top: hex(DARK), lip: hex(DARK_LIP), text: 0.55, outlined: true };
+  const label = padLabel(b, s);
+  return { ...base, label, w: s === "ps" ? 0.4 + label.length * 0.24 : 0.95, h: 0.66, radius: [0.33, 0.33], text: s === "ps" ? 0.36 : 0.5 };
 }

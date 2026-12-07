@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { ON_XBOX } from '../client/Controls.js';
+// Xbox: the game reads the pad itself, so XAML focus stays off the buttons (no second A press)
+const PAD_ONLY = ON_XBOX ? -1 : undefined;
 import type { Canvas } from '@nativescript/canvas';
 import {
   ACC_COLORS, BACKS, BELLIES, FACES, FURS, HEADS, NECKS, packOutfit, tintable, unpackOutfit, type Outfit, type Swatch, type Wear,
@@ -44,10 +47,27 @@ export function Thumb({ node, color, size }: { node: string; color: number; size
     c.width = c.height = t.px;
     t.paint(c as unknown as HTMLCanvasElement, node, color);
   };
+  const latestPaint = useRef(paint);
+  latestPaint.current = paint;
   useEffect(paint, [t, node, color]);
+  // Windows/Xbox: a canvas's swapchain takes the scale for its laid-out size at its next
+  // present. Painted before XAML has sized it (the first time the wardrobe opens), a picture
+  // would stay at its pixel size, 2-3 times too big, so it's painted again as layout settles.
+  // Hidden until then, so the oversized first frame never shows.
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!t) return;
+    const timers = [50, 200, 600].map((ms) => setTimeout(() => {
+      latestPaint.current();
+      if (ms === 200) setShown(true);
+    }, ms));
+    return () => timers.forEach(clearTimeout);
+  }, [t]);
+  // nothing to draw until the pictures are in: hold the place
+  if (!t) return <div style={{ width: size, height: size }} />;
   return (
     <canvas
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, opacity: shown ? 1 : 0 }}
       onLoaded={({ object }) => {
         canvas.current = object;
         paint();
@@ -160,7 +180,7 @@ export function Wardrobe({ u }: { u: number }) {
           {palette.list.map((s, i) => {
             const on = outfit[palette.key] === i;
             return (
-              <button
+              <button tabIndex={PAD_ONLY}
                 key={s.id}
                 className="rounded-full"
                 style={{
