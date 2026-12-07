@@ -2,6 +2,7 @@ import { Application, type View } from '@nativescript/core';
 
 declare const __WINDOWS__: boolean;
 declare const __LINUX__: boolean;
+declare const __XBOX__: boolean;
 declare const Microsoft: any;
 declare const gtk_widget_get_root: (widget: unknown) => unknown;
 declare const gtk_window_fullscreen: (window: unknown) => void;
@@ -14,7 +15,8 @@ declare const gtk_window_is_fullscreen: (window: unknown) => number;
  * `fullscreenchange` on `document`. Windows switches the AppWindow to its full-screen presenter,
  * Linux the GTK window to fullscreen. Phones and tablets are edge to edge already: not enabled.
  */
-const desktop = (typeof __WINDOWS__ !== 'undefined' && __WINDOWS__) || (typeof __LINUX__ !== 'undefined' && __LINUX__);
+// (Xbox apps are always full screen, like phones.)
+const desktop = (typeof __WINDOWS__ !== 'undefined' && __WINDOWS__ && !(typeof __XBOX__ !== 'undefined' && __XBOX__)) || (typeof __LINUX__ !== 'undefined' && __LINUX__);
 
 let host: View | null = null;
 let element: unknown = null;

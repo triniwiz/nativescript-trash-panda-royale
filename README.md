@@ -2,7 +2,7 @@
 
 ![Raccoons steal an ice-cream van and a pest-control car in front of a PixiJS + Colyseus billboard](docs/screenshot.webp)
 
-[Trash Panda Royale](https://github.com/pixijs/open-games/tree/main/trash-panda-royale), the PixiJS 3D + Colyseus battle royale, as a native app for Windows, Linux, iOS and Android. It draws with [`@nativescript/canvas`](https://github.com/NativeScript/canvas) (WebGL 2), and the start screen is React with [MasonKit](https://github.com/triniwiz/nativescript-mason). There's no browser and no WebView.
+[Trash Panda Royale](https://github.com/pixijs/open-games/tree/main/trash-panda-royale), the PixiJS 3D + Colyseus battle royale, as a native app for Windows, Xbox, Linux, iOS and Android. It draws with [`@nativescript/canvas`](https://github.com/NativeScript/canvas) (WebGL 2), and the start screen is React with [MasonKit](https://github.com/triniwiz/nativescript-mason). There's no browser and no WebView.
 
 > Work in progress. See [Status](#status).
 
@@ -10,10 +10,37 @@
 
 ```bash
 npm install --force   # --force: @nativescript/linux declares Linux only
-npm run windows       # or: linux, ios, android
+npm run windows       # or: linux, ios, android, xbox (see below)
 ```
 
 The prerequisites are the same as the [canvas starter template](https://github.com/triniwiz/nativescript-canvas-starter-template)'s. Windows needs the .NET 10 SDK and Developer Mode, and Linux needs GTK 4 (x64 or arm64, glibc 2.28+).
+
+### Xbox
+
+The game runs on a retail Xbox Series X|S or Xbox One in Developer Mode, through [`@nativescript/xbox`](https://www.npmjs.com/package/@nativescript/xbox). You can build and deploy from macOS, Linux or Windows; nothing is compiled.
+
+**1. Put the console in Developer Mode** (one time, per [Microsoft's guide](https://learn.microsoft.com/en-us/windows/uwp/xbox-apps/devkit-activation)):
+
+1. On the console, install and open the [Xbox Dev Mode](https://www.microsoft.com/p/xbox-dev-mode/9nljhzjrn0f4) app from the Store. It shows an activation code.
+2. [Register an app developer account in Partner Center](https://developer.microsoft.com/store/register), then enter the code at [partner.microsoft.com/xboxconfig/devices](https://partner.microsoft.com/xboxconfig/devices) and choose **Agree and activate**.
+3. When the console finishes activating, choose **Switch and restart** in the Dev Mode app. The console restarts into **Dev Home**.
+
+Retail games and apps don't run in Developer Mode. To go back, choose **Leave Dev Mode** under **Quick Actions** in Dev Home; the Dev Mode app's **Switch and restart** returns you to Developer Mode.
+
+**2. Turn on Device Portal:** in Dev Home, under **Remote Access**, open **Remote Access Settings**, check **Enable Xbox Device Portal**, and under **Authentication** set a user name and password. The console's address is listed under **Remote Access** on the Home tab.
+
+**3. Run the game:**
+
+```bash
+export NS_XBOX_HOST=192.168.1.20      # the console's IP from Dev Home
+export NS_XBOX_USER=me                # the Device Portal user name and password
+export NS_XBOX_PASSWORD=secret
+npm run xbox
+```
+
+The first deploy uploads the whole app and takes a few minutes; later runs only send what changed. `console.log` output streams to the terminal. Play with a controller: on the start screen **A** plays, **X** rolls a new name and **Y** picks a random outfit, and in a round the menu button shows all the buttons.
+
+On Xbox, V8 runs without a JIT and shaders compile with FXC, so the first round's warm-up takes about 10 seconds.
 
 ### Which server
 
@@ -46,7 +73,7 @@ The Android emulator reaches `localhost` through `10.0.2.2`, which `src/config.t
 
 ## Status
 
-Runs on the iOS Simulator, the Android emulator, Windows (`@nativescript/windows` 1.0.0-beta.28) and Linux (`@nativescript/linux` 0.1.0-alpha.8): loading screen, start screen, joining a room, playing.
+Runs on the iOS Simulator, the Android emulator, Windows (`@nativescript/windows` 1.0.0-beta.29), Xbox Series X (`@nativescript/xbox` 0.1.0-alpha.1) and Linux (`@nativescript/linux` 0.1.0-alpha.8): loading screen, start screen, joining a room, playing.
 
 **Input:** keyboard, mouse (hover moves need `@nativescript/canvas` 3.0.15 or later), gamepads through `@nativescript/canvas-gamepad` (`navigator.getGamepads` in `src/platform/env.ts`), and on-screen controls on touch screens (`src/client/TouchControls.ts`).
 

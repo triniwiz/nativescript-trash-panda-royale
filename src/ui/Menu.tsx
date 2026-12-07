@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ON_XBOX } from '../client/Controls.js';
+// Xbox: the game reads the pad itself, so XAML focus stays off the buttons (no second A press)
+const PAD_ONLY = ON_XBOX ? -1 : undefined;
 import type { View } from '@nativescript/core';
 import { Utils } from '@nativescript/core';
 import { menu, play, rollName, setLook, setName, setPin, setSheet } from '../game/host';
 import { randomOutfit } from '../shared/outfit.js';
-import { padColor, padLabel, type PadButton } from '../client/padGlyphs.js';
+import { padChip, type PadButton } from '../client/padGlyphs.js';
+import type { PadStyle } from '../client/Controls.js';
 import { menuLayout, type Box } from './layout';
 import { Stage } from './Stage';
 import { Thumb, Wardrobe } from './Wardrobe';
@@ -59,8 +63,8 @@ export function Menu() {
               <span className="font-display text-white" style={{ fontSize: 34 * u }}>
                 YOUR RACCOON
               </span>
-              <button className="font-body-bold text-sun" style={{ fontSize: 18 * u }} onClick={() => setLook(randomOutfit(Math.random), true)}>
-                {pads ? `🎲 surprise me ${padLabel('y', s.padStyle)}` : '🎲 surprise me'}
+              <button tabIndex={PAD_ONLY} className="font-body-bold text-sun" style={{ fontSize: 18 * u }} onClick={() => setLook(randomOutfit(Math.random), true)}>
+                {pads ? <>🎲 surprise me <Kbd pad="y" size={18 * u} /></> : '🎲 surprise me'}
               </button>
             </div>
             <Wardrobe u={u} />
@@ -112,16 +116,64 @@ function Sheet({ u, portrait, sheet, band, width, height }: { u: number; portrai
 }
 
 /** A key cap's worth of text: sunny, bold (upstream's <kbd>), or a pad button in its colour. */
-function Kbd({ children, pad }: { children?: ReactNode; pad?: PadButton }) {
+function Kbd({ children, pad, size = 16 }: { children?: ReactNode; pad?: PadButton; size?: number }) {
   const style = menu.use((s) => s.padStyle);
-  if (pad) {
-    return (
-      <span className="font-body-bold" style={{ color: padColor(pad, style) ?? '#ffd23f' }}>
-        {padLabel(pad, style)}
-      </span>
-    );
-  }
+  if (pad) return <PadChipView pad={pad} style={style} size={size} />;
   return <span className="font-body-bold text-sun">{children}</span>;
+}
+
+/**
+ * A pad button drawn like the HUD's glyphs (padGlyphs.ts): a cap over a darker lip, both
+ * ink-outlined, the label in the cap. `size`: the text it sits in (the glyph is 1.5× as tall).
+ */
+function PadChipView({ pad, style, size }: { pad: PadButton; style: PadStyle; size: number }) {
+  const c = padChip(pad, style);
+  const g = size * 1.5;
+  const line = Math.max(2, g * 0.09);
+  const border = Math.max(1, line * 0.55);
+  const drop = line * 0.9;
+  const [rt, rb] = [c.radius[0] * g, c.radius[1] * g];
+  const label = (
+    <span
+      className="font-body-bold"
+      style={{ fontSize: c.text * g, lineHeight: '1', color: c.outlined ? '#ffffff' : c.ink, textShadow: c.outlined ? inkOutline(c.text * g * 0.8) : undefined } as any}
+    >
+      {c.label}
+    </span>
+  );
+  return (
+    <div
+      className="flex items-center justify-center"
+      style={{
+        width: c.w * g,
+        height: c.h * g,
+        marginLeft: size * 0.12,
+        marginRight: size * 0.12,
+        marginBottom: drop,
+        backgroundColor: c.top,
+        borderWidth: border,
+        borderColor: c.ink,
+        borderStyle: 'solid',
+        borderTopLeftRadius: rt,
+        borderTopRightRadius: rt,
+        borderBottomLeftRadius: rb,
+        borderBottomRightRadius: rb,
+        // the lip below the cap, and its ink outline
+        boxShadow: `0 ${drop}px 0 0 ${c.lip}, 0 ${drop}px 0 ${border}px ${c.ink}`,
+      } as any}
+    >
+      {c.dish ? (
+        <div
+          className="flex items-center justify-center"
+          style={{ width: c.dish * g, height: c.dish * g, borderRadius: (c.dish * g) / 2, backgroundColor: '#e6ddf2', borderWidth: Math.max(1, line * 0.45), borderStyle: 'solid', borderColor: 'rgba(43, 35, 64, 0.5)' } as any}
+        >
+          {label}
+        </div>
+      ) : (
+        label
+      )}
+    </div>
+  );
 }
 
 /**
@@ -170,12 +222,14 @@ function NameTag({ u }: { u: number }) {
           textShadow: inkOutline(44 * u),
         }}
         maxLength={14}
+        // Xbox: out of XAML focus, or the A that starts the game also opens the on-screen keyboard
+        tabIndex={PAD_ONLY}
         value={name}
         placeholder={placeholder}
         onInput={(e: any) => setName(String(e?.target?.value ?? e?.data ?? ''))}
         onReturnPress={() => void play()}
       />
-      <button style={{ fontSize: 28 * u, opacity: 0.85, textShadow: inkOutline(28 * u) } as any} onClick={rollName}>
+      <button tabIndex={PAD_ONLY} style={{ fontSize: 28 * u, opacity: 0.85, textShadow: inkOutline(28 * u) } as any} onClick={rollName}>
         🎲
       </button>
     </div>
@@ -200,7 +254,7 @@ function DressButton({ u, dy, dressing, pads }: { u: number; dy: number; dressin
       </span>
       {pads ? (
         <span style={{ fontSize: 24 * u, marginLeft: 4 * u }}>
-          <Kbd pad="x" />
+          <Kbd pad="x" size={24 * u} />
         </span>
       ) : null}
     </div>
@@ -219,13 +273,13 @@ function Foot({ u, box, center, pads, touch, shade }: { u: number; box: Box; cen
       ]
     : pads
     ? [
-        [<Kbd key="ls">left stick</Kbd>, 'scurry'],
-        [<Kbd key="rs">right stick</Kbd>, 'aim'],
-        [<Kbd key="rt" pad="rt" />, 'pop'],
-        [<Kbd key="y" pad="y" />, 'steal a car, hide in a can'],
-        [<Kbd key="lt" pad="lt" />, 'hold, let go: stink bomb'],
-        [<Kbd key="r3" pad="r3" />, 'camera'],
-        [<Kbd key="menu" pad="menu" />, 'all the buttons'],
+        [<Kbd key="ls" pad="ls" size={16 * u} />, 'scurry'],
+        [<Kbd key="rs" pad="rs" size={16 * u} />, 'aim'],
+        [<Kbd key="rt" pad="rt" size={16 * u} />, 'pop'],
+        [<Kbd key="y" pad="y" size={16 * u} />, 'steal a car, hide in a can'],
+        [<Kbd key="lt" pad="lt" size={16 * u} />, 'hold, let go: stink bomb'],
+        [<Kbd key="r3" pad="r3" size={16 * u} />, 'camera'],
+        [<Kbd key="menu" pad="menu" size={16 * u} />, 'all the buttons'],
       ]
     : [
         [<Kbd key="wasd">WASD</Kbd>, 'scurry'],
@@ -242,20 +296,35 @@ function Foot({ u, box, center, pads, touch, shade }: { u: number; box: Box; cen
       {shade ? (
         <div style={{ position: 'absolute', left: 0, right: 0, top: '58%', height: 0, boxShadow: `0 0 ${60 * u}px ${64 * u}px rgba(26, 20, 48, 0.5)` } as any} />
       ) : null}
-      {/* one paragraph of inline text, as upstream's .keys: it wraps like a sentence */}
-      <p className={`font-body-medium ${center ? 'text-center' : ''}`} style={{ fontSize: 16 * u, lineHeight: '1.5', color: '#ddd6fb', textShadow: softShadow(u) } as any}>
-        {keys.map(([k, what], i) => (
-          <span key={i}>
-            {k}
-            {` ${what}${i < keys.length - 1 ? ' · ' : ''}`}
-          </span>
-        ))}
-      </p>
+      {pads ? (
+        // pad buttons are boxes (PadChipView): each with its words, in a row that wraps (MasonKit
+        // doesn't make room for a box nested in a run of text)
+        <div className={`flex flex-row flex-wrap items-center ${justify}`} style={{ rowGap: 6 * u } as any}>
+          {keys.map(([k, what], i) => (
+            <div key={i} className="flex flex-row items-center">
+              {k}
+              <span className="font-body-medium" style={{ fontSize: 16 * u, color: '#ddd6fb', textShadow: softShadow(u), marginLeft: 3 * u, marginRight: 4 * u } as any}>
+                {`${what}${i < keys.length - 1 ? '\u00a0·' : ''}`}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        /* one paragraph of inline text, as upstream's .keys: it wraps like a sentence */
+        <p className={`font-body-medium ${center ? 'text-center' : ''}`} style={{ fontSize: 16 * u, lineHeight: '1.5', color: '#ddd6fb', textShadow: softShadow(u) } as any}>
+          {keys.map(([k, what], i) => (
+            <span key={i}>
+              {k}
+              {` ${what}${i < keys.length - 1 ? ' · ' : ''}`}
+            </span>
+          ))}
+        </p>
+      )}
       <div className={`flex flex-row flex-wrap items-center ${justify}`}>
         <span className="font-body-medium text-mist" style={{ fontSize: 13 * u, opacity: 0.8, textShadow: softShadow(u) } as any}>
           multiplayer by Colyseus 0.18 · rendered with PixiJS 3D
         </span>
-        <button className="font-body-bold text-sun" style={{ fontSize: 13 * u, marginLeft: 10 * u, textShadow: softShadow(u) } as any} onClick={() => setSheet('credits')}>
+        <button tabIndex={PAD_ONLY} className="font-body-bold text-sun" style={{ fontSize: 13 * u, marginLeft: 10 * u, textShadow: softShadow(u) } as any} onClick={() => setSheet('credits')}>
           credits
         </button>
       </div>
@@ -297,7 +366,7 @@ function Credits({ u, box, pads }: { u: number; box: Box; pads: boolean }) {
         <span className="font-display text-sun" style={{ fontSize: 34 * u }}>
           ← BACK
         </span>
-        <span style={{ fontSize: 15 * u, marginLeft: 6 * u }}>{pads ? <Kbd pad="b" /> : <Kbd>Esc</Kbd>}</span>
+        <span style={{ fontSize: 15 * u, marginLeft: 6 * u }}>{pads ? <Kbd pad="b" size={15 * u} /> : <Kbd>Esc</Kbd>}</span>
       </div>
     </div>
   );
@@ -351,12 +420,15 @@ function PlayButton({ u, box, portrait, width }: { u: number; box: Box & { inset
         {s.playLabel}
       </span>
       {s.status || (ready && s.canPlay && !s.touch) ? (
-        <span
-          className="font-body-bold text-center"
-          style={{ fontSize: 15 * u, lineHeight: '1.2', letterSpacing: 0.06, rotate: -3, color: ready ? INK : '#fff', textShadow: ready ? `0 ${0.045 * 15 * u}px 0 rgba(170, 92, 0, 0.38)` : inkOutline(15 * u) } as any}
-        >
-          {s.status || (s.device === 'pad' ? `or press ${padLabel('a', s.padStyle)}` : 'or press Enter')}
-        </span>
+        <div className="flex flex-row items-center justify-center" style={{ rotate: -3, gap: 5 * u } as any}>
+          <span
+            className="font-body-bold text-center"
+            style={{ fontSize: 15 * u, lineHeight: '1.2', letterSpacing: 0.06, color: ready ? INK : '#fff', textShadow: ready ? `0 ${0.045 * 15 * u}px 0 rgba(170, 92, 0, 0.38)` : inkOutline(15 * u) } as any}
+          >
+            {s.status || (s.device === 'pad' ? 'or press' : 'or press Enter')}
+          </span>
+          {!s.status && s.device === 'pad' ? <Kbd pad="a" size={15 * u} /> : null}
+        </div>
       ) : null}
     </div>
   );

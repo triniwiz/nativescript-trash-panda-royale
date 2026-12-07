@@ -1,6 +1,10 @@
 /** A G tap keeps the stink bomb's wind-up asked for until it starts, at most this long (ms). */
 const NADE_TAP_MS = 150;
 
+declare const __XBOX__: boolean;
+/** On an Xbox the controller is the input: hints start (and stay) on its buttons. */
+export const ON_XBOX = typeof __XBOX__ !== "undefined" && __XBOX__;
+
 /** What the player last touched: the hints show its keys, or its buttons. */
 export type Device = "keys" | "pad";
 /** Whose buttons a pad has: the layout is the same, the labels and colours differ. */
@@ -109,6 +113,8 @@ export class Controls {
 
   private useBuffered = false;
   private jumpBuffered = false;
+  /** L3 clicked while moving: running, until the left stick lets go. */
+  private sprintLatch = false;
   /** When G last went down (ms): a tap is held until the wind-up starts (at most `NADE_TAP_MS`). */
   private nadeAt = -Infinity;
   private weaponBuffered: number | null = null;
@@ -121,7 +127,7 @@ export class Controls {
   /** A pad button went down (its standard index), in the game or on the menu. */
   onPadButton: ((button: number) => void) | null = null;
 
-  device: Device = "keys";
+  device: Device = ON_XBOX ? "pad" : "keys";
   padStyle: PadStyle = "xbox";
   private deviceListeners: (() => void)[] = [];
   /** The pad we read: the last one pressed. */
@@ -155,7 +161,8 @@ export class Controls {
 
   constructor(private canvas: GameCanvas) {
     addEventListener("keydown", (e: KeyboardEvent) => {
-      this.use("keys");
+      // (an Xbox controller's buttons also arrive as keys, GamepadA and so on: not a keyboard)
+      if (!ON_XBOX || (e.code && !e.code.startsWith("Gamepad"))) this.use("keys");
       if (e.code === "Escape") this.unlockPointer();
       if (!this.active) return;
       if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) e.preventDefault?.();
@@ -211,7 +218,7 @@ export class Controls {
       const pad = (e as GamepadEvent).gamepad;
       if (!pad) return;
       this.padPrev.delete(pad.index);
-      if (pad.index === this.padIndex) { this.padIndex = -1; this.use("keys"); }
+      if (pad.index === this.padIndex) { this.padIndex = -1; if (!ON_XBOX) this.use("keys"); }
     });
   }
 
@@ -234,6 +241,9 @@ export class Controls {
   onDeviceChange(fn: () => void) { this.deviceListeners.push(fn); }
 
   private use(device: Device, style = this.padStyle) {
+    // Xbox: the controller is the device. Its buttons also arrive as keys and pointer moves,
+    // and flipping the hints rebuilds the help each time (a stall under jitless V8).
+    if (ON_XBOX) { device = "pad"; style = "xbox"; }
     if (device === "pad") this.mouseTravel = 0;
     if (device === this.device && style === this.padStyle) return;
     this.device = device;
@@ -327,7 +337,8 @@ export class Controls {
     }
 
     const p = this.pad();
-    if (!p) { this.padAim = null; return; }
+    if (!p) { this.padAim = null; this.sprintLatch = false; return; }
+    if (Math.hypot(p.axes[0] ?? 0, p.axes[1] ?? 0) < WAKE) this.sprintLatch = false;
     // the right stick aims while it's pushed over, and lets go of the aim as it springs back
     const ax = p.axes[2] ?? 0, ay = p.axes[3] ?? 0, am = Math.hypot(ax, ay);
     if (am > AIM_ON || (this.padAim && am > AIM_OFF)) this.padAim = { x: ax / am, y: -ay / am };
@@ -338,9 +349,11 @@ export class Controls {
   private press(b: number) {
     this.onPadButton?.(b);
     if (!this.active) return;
-    // laid out like GTA V: X jumps (into a car's or a train's side: up onto its roof), Y gets in
-    // and out of cars (and cans), A is held to run, B taunts
+    // A (or X) jumps (into a car's or a train's side: up onto its roof), Y gets in and out of
+    // cars (and cans), L3 runs, B taunts. The touch layer's virtual A is its run, not a jump.
+    const virtual = this.isVirtual(this.pad());
     switch (b) {
+      case BTN.A: if (!virtual) this.jumpBuffered = true; break;
       case BTN.X: this.jumpBuffered = true; break;
       case BTN.Y: this.useBuffered = true; break;
       case BTN.B: this.onKey?.("PadB"); break;
@@ -350,8 +363,8 @@ export class Controls {
       case BTN.Up: this.wheel += 1; this.onKey?.("PadUp"); break;
       case BTN.Down: this.wheel -= 1; break;
       case BTN.LT: this.onKey?.("PadLT"); break;
-      // L3 taunts on foot too, and honks in a car; the d-pad switches whom a spectator watches
-      case BTN.L3: this.onKey?.("PadL3"); break;
+      // L3 runs on foot (until the stick lets go), and honks in a car
+      case BTN.L3: this.sprintLatch = !this.sprintLatch; this.onKey?.("PadL3"); break;
       // R3: the camera, overhead or behind the back (like C)
       case BTN.R3: this.onKey?.("PadR3"); break;
       case BTN.Left: this.onKey?.("ArrowLeft"); break;
@@ -401,10 +414,20 @@ export class Controls {
     return this.mouseDown || this.down("KeyJ") || !!(p && held(p, driving ? BTN.LB : BTN.RT)) || !!this.virtualPad?.fire;
   }
 
-  /** Shift held, or A held. */
+  /** Shift held, or L3 clicked while moving (the touch layer: its stick pushed far, a virtual A). */
   sprint(): boolean {
     const p = this.pad();
+    return this.down("ShiftLeft") || this.down("ShiftRight") || this.sprintLatch || !!(p && this.isVirtual(p) && held(p, BTN.A));
+  }
+
+  /** A seagull diving: Shift held, or A held (X climbs). */
+  gullDive(): boolean {
+    const p = this.pad();
     return this.down("ShiftLeft") || this.down("ShiftRight") || !!(p && held(p, BTN.A));
+  }
+
+  private isVirtual(p: Gamepad | null): boolean {
+    return !!p && p === (this.virtualPad as unknown as Gamepad);
   }
 
   /** Space held, or X held: a gull climbing. */
